@@ -7,7 +7,7 @@
 EvtScript N(EVS_PaperShopTokenChest) = {
     SetGroup(EVT_GROUP_NEVER_PAUSE)
     Call(DisablePlayerInput, true)
-    Call(Port_PaperShopTokenGrantChest)
+    Call(Port_PaperShopTokenGrantChest, LVar0)
     IfNe(LVar0, ITEM_NONE)
         ExecWait(N(EVS_Chest_ShowGotItem))
     EndIf
@@ -63,10 +63,9 @@ EvtScript N(EVS_OnSmash_Block2) = {
 
 EvtScript N(EVS_MakeEntities) = {
     Call(MakeEntity, Ref(Entity_SavePoint), 120, 50, -75, 0, MAKE_ENTITY_END)
-    Call(Port_PaperShopTokenChestSpawnCheck)
+    Call(Port_PaperShopTokenChestSpawnCheck, LVar0)
     IfEq(LVar0, true)
         Call(MakeEntity, Ref(Entity_Chest), -480, -10, 0, 270, MAKE_ENTITY_END)
-        Call(Port_PaperShopTokenTrackChest, LVar0)
         Call(AssignChestFlag, PAPER_SHOP_TOKEN_FLAG)
         Call(AssignScript, Ref(N(EVS_PaperShopTokenChest)))
     EndIf

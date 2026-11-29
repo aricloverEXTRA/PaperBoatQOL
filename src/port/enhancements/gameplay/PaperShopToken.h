@@ -16,7 +16,6 @@ s32 Port_PaperShopTokenEnabled(void);
 s32 Port_PaperShopTokenEquipped(void);
 s32 Port_PaperShopTokenPurchasePrice(s32 price);
 
-void Port_PaperShopTokenTrackChest(s32 entityIndex);
 void Port_PaperShopTokenRemoveChest(void);
 
 API_CALLABLE(Port_PaperShopTokenChestSpawnCheck);

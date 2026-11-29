@@ -17,6 +17,8 @@ extern "C" {
 #include "port/modding/Items.h"
 #include "port/modding/Messages.h"
 #include "vars_access.h"
+
+extern EntityList* get_entity_list(void);
 }
 
 namespace {
@@ -133,7 +135,6 @@ bool sApplied = false;
 bool sListenersRegistered = false;
 int sFrameListener = -1;
 s32 sEquippedFrames = 0;
-s32 sChestEntityIndex = -1;
 
 void RegisterAssets() {
     if (sAssetsRegistered) {
@@ -279,45 +280,47 @@ extern "C" s32 Port_PaperShopTokenPurchasePrice(s32 price) {
     return price;
 }
 
-extern "C" void Port_PaperShopTokenTrackChest(s32 entityIndex) {
-    sChestEntityIndex = entityIndex;
-}
-
 extern "C" void Port_PaperShopTokenRemoveChest(void) {
-    if (sChestEntityIndex >= 0 && gGameStatusPtr != nullptr && gGameStatusPtr->context == CONTEXT_WORLD) {
-        Entity* entity = get_entity_by_index(sChestEntityIndex);
-        if (entity != nullptr && entity->blueprint == &Entity_Chest && entity->dataBuf.chest != nullptr &&
-            entity->dataBuf.chest->gameFlagIndex == PAPER_SHOP_TOKEN_FLAG) {
-            delete_entity_and_unload_data(entity->listIndex);
+    if (gGameStatusPtr == nullptr || gGameStatusPtr->context != CONTEXT_WORLD) {
+        return;
+    }
+
+    EntityList* entities = get_entity_list();
+    for (s32 i = 0; i < MAX_ENTITIES; i++) {
+        Entity* entity = (*entities)[i];
+        if (entity == nullptr || entity->blueprint != &Entity_Chest || entity->dataBuf.chest == nullptr) {
+            continue;
+        }
+        if (entity->dataBuf.chest->gameFlagIndex == PAPER_SHOP_TOKEN_FLAG) {
+            delete_entity_and_unload_data(i);
         }
     }
-    sChestEntityIndex = -1;
 }
 
 extern "C" API_CALLABLE(Port_PaperShopTokenChestSpawnCheck) {
-    script->varTable[0] = Port_FeatureInt("enhancements.paper_shop_token", 0) &&
-                                  !get_global_flag(PAPER_SHOP_TOKEN_FLAG) &&
-                                  find_item(ITEM_PAPER_SHOP_TOKEN) < 0
-                              ? true
-                              : false;
+    Bytecode* args = script->ptrReadPos;
+    const bool shouldSpawn = Port_FeatureInt("enhancements.paper_shop_token", 0) &&
+                             !get_global_flag(PAPER_SHOP_TOKEN_FLAG) && find_item(ITEM_PAPER_SHOP_TOKEN) < 0;
+
+    evt_set_variable(script, *args++, shouldSpawn ? true : false);
     return ApiStatus_DONE2;
 }
 
 extern "C" API_CALLABLE(Port_PaperShopTokenGrantChest) {
-    script->varTable[0] = ITEM_NONE;
+    Bytecode* args = script->ptrReadPos;
+    s32 grantedItem = ITEM_NONE;
 
-    if (!Port_FeatureInt("enhancements.paper_shop_token", 0)) {
-        return ApiStatus_DONE2;
+    if (Port_FeatureInt("enhancements.paper_shop_token", 0)) {
+        if (find_item(ITEM_PAPER_SHOP_TOKEN) >= 0) {
+            set_global_flag(PAPER_SHOP_TOKEN_FLAG);
+            grantedItem = ITEM_PAPER_SHOP_TOKEN;
+        } else if (add_item(ITEM_PAPER_SHOP_TOKEN) >= 0) {
+            set_global_flag(PAPER_SHOP_TOKEN_FLAG);
+            grantedItem = ITEM_PAPER_SHOP_TOKEN;
+        }
     }
-    if (find_item(ITEM_PAPER_SHOP_TOKEN) >= 0) {
-        set_global_flag(PAPER_SHOP_TOKEN_FLAG);
-        script->varTable[0] = ITEM_PAPER_SHOP_TOKEN;
-        return ApiStatus_DONE2;
-    }
-    if (add_item(ITEM_PAPER_SHOP_TOKEN) >= 0) {
-        set_global_flag(PAPER_SHOP_TOKEN_FLAG);
-        script->varTable[0] = ITEM_PAPER_SHOP_TOKEN;
-    }
+
+    evt_set_variable(script, *args++, grantedItem);
     return ApiStatus_DONE2;
 }
 
