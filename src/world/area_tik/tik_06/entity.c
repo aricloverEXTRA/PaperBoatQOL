@@ -65,7 +65,8 @@ EvtScript N(EVS_MakeEntities) = {
     Call(MakeEntity, Ref(Entity_SavePoint), 120, 50, -75, 0, MAKE_ENTITY_END)
     Call(Port_PaperShopTokenChestSpawnCheck, LVar0)
     IfEq(LVar0, true)
-        Call(MakeEntity, Ref(Entity_Chest), -480, -10, 0, 270, MAKE_ENTITY_END)
+        // Beside the long green pipe, facing the front like a vanilla chest.
+        Call(MakeEntity, Ref(Entity_Chest), -450, -10, -75, 0, MAKE_ENTITY_END)
         Call(AssignChestFlag, PAPER_SHOP_TOKEN_FLAG)
         Call(AssignScript, Ref(N(EVS_PaperShopTokenChest)))
     EndIf

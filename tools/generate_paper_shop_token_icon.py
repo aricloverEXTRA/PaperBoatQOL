@@ -2,13 +2,14 @@
 """Build the Paper Shop Token badge icon assets.
 
 The source PNG is `port/icons/paper_shop_token.png`. Replace that file with a
-32x32 Paper Mario-style badge (RGBA PNG) and rerun this script to regenerate
-the two OTR texture resources the game loads:
+square Paper Mario-style badge (RGB or RGBA PNG) and rerun this script to
+regenerate the two OTR texture resources the game loads:
 
-    port/icons/paper_shop_token       (CI4 raster)
+    port/icons/paper_shop_token       (32x32 CI4 raster)
     port/icons/paper_shop_token.pal   (16-colour RGBA16 palette)
 
-The bundled PNG is only a placeholder until the real badge art is drawn.
+Any square source size is accepted and area-downsampled to 32x32. The bundled
+PNG is temporary placeholder art until the final badge texture is supplied.
 """
 
 from __future__ import annotations
@@ -144,8 +145,8 @@ def read_png(path: Path) -> list[list[tuple[int, int, int, int]]]:
         elif kind == b"IEND":
             break
 
-    if width != SIZE or height != SIZE:
-        raise ValueError(f"expected {SIZE}x{SIZE}, got {width}x{height}")
+    if width != height:
+        raise ValueError(f"expected a square image, got {width}x{height}")
     if bit_depth != 8 or interlace != 0 or colour_type not in (2, 6):
         raise ValueError("expected an 8-bit non-interlaced RGB or RGBA PNG")
 
@@ -192,17 +193,83 @@ def read_png(path: Path) -> list[list[tuple[int, int, int, int]]]:
     return rows
 
 
+def resize_rgba(rgba: list[list[tuple[int, int, int, int]]], size: int) -> list[list[tuple[int, int, int, int]]]:
+    source_size = len(rgba)
+    if source_size == size:
+        return rgba
+
+    scale = source_size / size
+    out: list[list[tuple[int, int, int, int]]] = []
+    for y in range(size):
+        y0 = int(y * scale)
+        y1 = min(source_size, max(y0 + 1, int((y + 1) * scale)))
+        row: list[tuple[int, int, int, int]] = []
+        for x in range(size):
+            x0 = int(x * scale)
+            x1 = min(source_size, max(x0 + 1, int((x + 1) * scale)))
+            total_r = total_g = total_b = total_a = 0
+            for sy in range(y0, y1):
+                for sx in range(x0, x1):
+                    r, g, b, a = rgba[sy][sx]
+                    total_r += r * a
+                    total_g += g * a
+                    total_b += b * a
+                    total_a += a
+            if total_a == 0:
+                row.append((0, 0, 0, 0))
+                continue
+            area = (x1 - x0) * (y1 - y0)
+            row.append((
+                round(total_r / total_a),
+                round(total_g / total_a),
+                round(total_b / total_a),
+                round(total_a / area),
+            ))
+        out.append(row)
+    return out
+
+
+def dist2(a: tuple[int, int, int], b: tuple[int, int, int]) -> int:
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+
+
 def quantize(rgba: list[list[tuple[int, int, int, int]]]) -> tuple[list[tuple[int, int, int, int]], list[list[int]]]:
-    counts: Counter[tuple[int, int, int]] = Counter()
+    points: list[tuple[int, int, int]] = []
     for row in rgba:
         for r, g, b, a in row:
             if a >= 128:
-                counts[(r, g, b)] += 1
+                points.append((r, g, b))
 
-    chosen = [(0, 0, 0, 0)]
-    chosen.extend((r, g, b, 255) for (r, g, b), _ in counts.most_common(15))
-    while len(chosen) < 16:
-        chosen.append((0, 0, 0, 255))
+    if not points:
+        palette = [(0, 0, 0, 0)] + [(0, 0, 0, 255)] * 15
+        return palette, [[0] * SIZE for _ in range(SIZE)]
+
+    common = [colour for colour, _ in Counter(points).most_common()]
+    centroids = common[:15]
+    remaining = [colour for colour in common if colour not in centroids]
+    while len(centroids) < 15 and remaining:
+        best = max(remaining, key=lambda colour: min(dist2(colour, other) for other in centroids))
+        centroids.append(best)
+        remaining.remove(best)
+    while len(centroids) < 15:
+        centroids.append((0, 0, 0))
+
+    for _ in range(12):
+        sums = [[0, 0, 0, 0] for _ in centroids]
+        counts = [0] * len(centroids)
+        for colour in points:
+            index = min(range(len(centroids)), key=lambda i: dist2(colour, centroids[i]))
+            counts[index] += 1
+            sums[index][0] += colour[0]
+            sums[index][1] += colour[1]
+            sums[index][2] += colour[2]
+        for i, count in enumerate(counts):
+            if count:
+                centroids[i] = (
+                    round(sums[i][0] / count),
+                    round(sums[i][1] / count),
+                    round(sums[i][2] / count),
+                )
 
     pixels: list[list[int]] = []
     for row in rgba:
@@ -211,17 +278,16 @@ def quantize(rgba: list[list[tuple[int, int, int, int]]]) -> tuple[list[tuple[in
             if a < 128:
                 out_row.append(0)
                 continue
-            best = 1
-            best_dist = None
-            for i, (pr, pg, pb, _) in enumerate(chosen):
-                if i == 0:
-                    continue
-                dist = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2
-                if best_dist is None or dist < best_dist:
-                    best, best_dist = i, dist
+            colour = (r, g, b)
+            best = 1 + min(range(15), key=lambda i: dist2(colour, centroids[i]))
             out_row.append(best)
         pixels.append(out_row)
-    return chosen, pixels
+
+    palette: list[tuple[int, int, int, int]] = [(0, 0, 0, 0)]
+    palette.extend((r, g, b, 255) for r, g, b in centroids[:15])
+    while len(palette) < 16:
+        palette.append((0, 0, 0, 255))
+    return palette, pixels
 
 
 def rgba16(rgba: tuple[int, int, int, int]) -> int:
@@ -242,6 +308,7 @@ def main() -> int:
 
     if PNG_PATH.exists():
         rgba = read_png(PNG_PATH)
+        rgba = resize_rgba(rgba, SIZE)
         palette, pixels = quantize(rgba)
     else:
         palette = PLACEHOLDER_PALETTE

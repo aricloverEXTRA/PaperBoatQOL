@@ -105,7 +105,7 @@ constexpr auto sFullDescBytes = EncodeMessage(
     "All shop purchases cost 0 coins while this badge is equipped! It expires after 30 minutes of equipped time. "
     "Unequip it to pause the timer."
 );
-constexpr auto sShortDescBytes = EncodeMessage("Free shop purchases. Expires after 30 min equipped.");
+constexpr auto sShortDescBytes = EncodeMessage("Free shop purchases.");
 
 s32 sMsgName = 0;
 s32 sMsgFullDesc = 0;
