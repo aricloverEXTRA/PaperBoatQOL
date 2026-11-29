@@ -4,6 +4,7 @@
 #include "model.h"
 #include "pause/pause_common.h"
 #include "inventory.h"
+#include "port/enhancements/gameplay/PaperShopToken.h"
 #include "port/patches/Patches.h"
 
 #if !VERSION_JP
@@ -261,6 +262,7 @@ API_CALLABLE(ShowShopPurchaseDialog) {
     ShopItemData* shopInventory = &shop->staticInventory[shopItemSlot];
     ItemData* shopItem = &gItemTable[shopInventory->itemID];
     s32 bpCost;
+    s32 price;
 
     static MessagePrintState* D_80286528;
     static Evt* wShopBuyCallbackScript;
@@ -270,6 +272,7 @@ API_CALLABLE(ShowShopPurchaseDialog) {
     // functionTemp[0] is PurchaseDialogState
     // functionTemp[1] is speech script ID
     // functionTemp[2] is speech printer isClosed writeback
+    // functionTemp[3] is the effective price for this purchase
 
     shop->flags &= ~SHOP_FLAG_SHOWING_ITEM_INFO;
     status_bar_always_show_off();
@@ -282,7 +285,9 @@ API_CALLABLE(ShowShopPurchaseDialog) {
             bpCost = gMoveTable[shopItem->moveID].costBP;
             CALL_EVENT(OnBadgeBPCost, shopInventory->itemID, &bpCost);
         }
-        script->functionTemp[1] = shop_owner_buy_dialog(SHOP_MSG_BUY_CONFIRM, shopItem->nameMsg, shopInventory->price, bpCost);
+        price = Port_PaperShopTokenPurchasePrice(shopInventory->price);
+        script->functionTemp[3] = price;
+        script->functionTemp[1] = shop_owner_buy_dialog(SHOP_MSG_BUY_CONFIRM, shopItem->nameMsg, price, bpCost);
         script->functionTemp[0] = PURCHASE_DIALOG_STATE_INIT;
         increment_status_bar_disabled();
         status_bar_always_show_off();
@@ -299,15 +304,16 @@ API_CALLABLE(ShowShopPurchaseDialog) {
             break;
         case PURCHASE_DIALOG_STATE_WAIT_FOR_SPEECH:
             if (script->functionTemp[2] == true) {
+                price = script->functionTemp[3];
                 if (D_80286528->curOption == 0) {
-                    if (gPlayerData.coins < shopInventory->price) {
+                    if (gPlayerData.coins < price) {
                         script->functionTemp[1] = shop_owner_continue_speech(SHOP_MSG_NOT_ENOUGH_COINS);
                         script->functionTemp[0] = PURCHASE_DIALOG_STATE_NOT_ENOUGH_COINS;
                     } else if (!item_is_badge(shopInventory->itemID) && get_consumables_empty() < 1) {
                         script->functionTemp[1] = shop_owner_continue_speech(SHOP_MSG_NOT_ENOUGH_ROOM);
                         script->functionTemp[0] = PURCHASE_DIALOG_STATE_NOT_ENOUGH_ROOM;
                     } else {
-                        gPlayerData.coins -= shopInventory->price;
+                        gPlayerData.coins -= price;
                         if (item_is_badge(shopInventory->itemID)) {
                             s32 badgeSlot = add_item(shopInventory->itemID);
                             s32 refusalMsg = SHOP_MSG_NOT_ENOUGH_ROOM;
@@ -804,6 +810,7 @@ void draw_shop_items(void) {
     s32 xTemp;
     s32 yTemp;
     s32 xOffset;
+    s32 price;
     f32 x, y, z, s;
     f32 inX, inY, inZ;
     ShopItemEntity* shopItemEntities;
@@ -838,7 +845,8 @@ void draw_shop_items(void) {
                 xTemp = (((x * camera->viewportW) + camera->viewportW) * 0.5) + camera->viewportStartX;
                 yTemp = (((y * camera->viewportH) + camera->viewportH) * 0.5) + camera->viewportStartY;
 
-                if (itemData->price < 100) {
+                price = Port_PaperShopTokenPurchasePrice(itemData->price);
+                if (price < 100) {
                     xOffset = -4;
                 } else {
                     xOffset = 0;
@@ -846,7 +854,7 @@ void draw_shop_items(void) {
 
                 if (!(get_item_entity(shopItemEntities->index)->flags & ITEM_ENTITY_FLAG_HIDDEN)) {
                     port_rect_anchor_begin("shop_price", i, xTemp + xOffset, yTemp);
-                    draw_number(itemData->price, xTemp + xOffset, yTemp, DRAW_NUMBER_CHARSET_THIN, MSG_PAL_WHITE, 255, 0);
+                    draw_number(price, xTemp + xOffset, yTemp, DRAW_NUMBER_CHARSET_THIN, MSG_PAL_WHITE, 255, 0);
                     port_rect_anchor_end();
                 }
 

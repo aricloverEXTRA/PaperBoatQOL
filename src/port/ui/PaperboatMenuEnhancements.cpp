@@ -103,6 +103,17 @@ void PaperboatMenu::AddMenuEnhancements() {
         .CVar(CVAR_ENHANCEMENT("FreeQoLBadges"))
         .Options(CheckboxOptions().Tooltip("Speedy Spin, I Spy and Peekaboo cost 0 BP."));
 
+    AddWidget(path, "Paper Shop Token", WIDGET_CVAR_CHECKBOX)
+        .CVar(CVAR_ENHANCEMENT("PaperShopToken"))
+        .Options(
+            CheckboxOptions().Tooltip(
+                "Joke enhancement: adds a Paper Shop Token chest in Toad Town Tunnels. While equipped, every shop "
+                "purchase costs 0 coins. The badge removes itself after 30 minutes of equipped time; unequipping it "
+                "pauses the timer, but pausing the game does not. Turning this off removes the badge, chest and "
+                "stored progress from the save."
+            )
+        );
+
     AddWidget(path, "Action Command Difficulty", WIDGET_CVAR_COMBOBOX)
         .CVar(CVAR_ENHANCEMENT("ActionCommandDifficulty"))
         .Options(

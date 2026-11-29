@@ -1,5 +1,21 @@
 #include "tik_06.h"
 #include "entity.h"
+#include "port/enhancements/gameplay/PaperShopToken.h"
+
+#include "world/common/entity/Chest.inc.c"
+
+EvtScript N(EVS_PaperShopTokenChest) = {
+    SetGroup(EVT_GROUP_NEVER_PAUSE)
+    Call(DisablePlayerInput, true)
+    Call(Port_PaperShopTokenGrantChest)
+    IfNe(LVar0, ITEM_NONE)
+        ExecWait(N(EVS_Chest_ShowGotItem))
+    EndIf
+    Wait(15)
+    Call(DisablePlayerInput, false)
+    Return
+    End
+};
 
 EvtScript N(EVS_MonitorPlayerFallDown) = {
     Label(0)
@@ -47,6 +63,13 @@ EvtScript N(EVS_OnSmash_Block2) = {
 
 EvtScript N(EVS_MakeEntities) = {
     Call(MakeEntity, Ref(Entity_SavePoint), 120, 50, -75, 0, MAKE_ENTITY_END)
+    Call(Port_PaperShopTokenChestSpawnCheck)
+    IfEq(LVar0, true)
+        Call(MakeEntity, Ref(Entity_Chest), -480, -10, 0, 270, MAKE_ENTITY_END)
+        Call(Port_PaperShopTokenTrackChest, LVar0)
+        Call(AssignChestFlag, PAPER_SHOP_TOKEN_FLAG)
+        Call(AssignScript, Ref(N(EVS_PaperShopTokenChest)))
+    EndIf
     Call(EnableModel, MODEL_o49, false)
     Call(ModifyColliderFlags, MODIFY_COLLIDER_FLAGS_SET_BITS, COLLIDER_o49, COLLIDER_FLAGS_UPPER_MASK)
     IfEq(GF_TIK02_BoardedFloor, false)

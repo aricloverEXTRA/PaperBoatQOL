@@ -61,6 +61,7 @@ static const Def sDefs[] = {
     FEATURE_TOGGLE("enhancements.prevent_lz_storage", CVAR_ENHANCEMENT("PreventLoadingZoneStorage"), 0),
     FEATURE_TOGGLE("enhancements.sprint_button", CVAR_ENHANCEMENT("SprintButton"), 0),
     FEATURE_TOGGLE("enhancements.free_qol_badges", CVAR_ENHANCEMENT("FreeQoLBadges"), 0),
+    FEATURE_TOGGLE("enhancements.paper_shop_token", CVAR_ENHANCEMENT("PaperShopToken"), 0),
     FEATURE_INT("enhancements.action_command_difficulty", CVAR_ENHANCEMENT("ActionCommandDifficulty"), 0),
     FEATURE_INT("enhancements.block_window", CVAR_ENHANCEMENT("BlockWindowMode"), 0),
     FEATURE_TOGGLE("enhancements.no_intro", CVAR_ENHANCEMENT("NoIntro"), 0),

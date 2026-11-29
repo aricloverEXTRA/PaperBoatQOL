@@ -75,6 +75,7 @@ The menu greys a locked widget in `Menu::MenuDrawItem` (a third disable source a
 | `enhancements.prevent_lz_storage` | `gEnhancements.PreventLoadingZoneStorage` | 0 |
 | `enhancements.sprint_button` | `gEnhancements.SprintButton` | 0 |
 | `enhancements.free_qol_badges` | `gEnhancements.FreeQoLBadges` | 0 |
+| `enhancements.paper_shop_token` | `gEnhancements.PaperShopToken` | 0 |
 | `enhancements.action_command_difficulty` | `gEnhancements.ActionCommandDifficulty` | 0 |
 | `enhancements.block_window` | `gEnhancements.BlockWindowMode` | 0 (original) |
 | `enhancements.no_intro` | `gEnhancements.NoIntro` | 0 |
