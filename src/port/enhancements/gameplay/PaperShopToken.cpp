@@ -113,12 +113,22 @@ s32 sMsgShortDesc = 0;
 
 static const ALIGN_ASSET(2) char sRaster[] = "__OTR__icons/paper_shop_token";
 static const ALIGN_ASSET(2) char sPalette[] = "__OTR__icons/paper_shop_token.pal";
+static const ALIGN_ASSET(2) char sPaletteDisabled[] = "__OTR__icons/paper_shop_token.disabled.pal";
 
 static HudScript sHudScript = {
     hs_SetVisible
     hs_SetTileSize(HUD_ELEMENT_SIZE_32x32)
     hs_Loop
         HUD_ELEMENT_OP_SetImage, 60, (intptr_t) sRaster, (intptr_t) sPalette, 0, 0,
+    hs_Restart
+    hs_End
+};
+
+static HudScript sHudScriptDisabled = {
+    hs_SetVisible
+    hs_SetTileSize(HUD_ELEMENT_SIZE_32x32)
+    hs_Loop
+        HUD_ELEMENT_OP_SetImage, 60, (intptr_t) sRaster, (intptr_t) sPaletteDisabled, 0, 0,
     hs_Restart
     hs_End
 };
@@ -159,7 +169,7 @@ void RegisterAssets() {
         ITEM_PAPER_SHOP_TOKEN,
         &data,
         reinterpret_cast<const intptr_t(*)[]>(sHudScript),
-        reinterpret_cast<const intptr_t(*)[]>(sHudScript),
+        reinterpret_cast<const intptr_t(*)[]>(sHudScriptDisabled),
         reinterpret_cast<intptr_t(*)[]>(sItemScript),
         sRaster,
         sPalette
